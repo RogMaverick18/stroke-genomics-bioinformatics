@@ -1,0 +1,55 @@
+from itertools import product
+
+def mass(peptide, amino_acid_masses):
+    return sum(amino_acid_masses[aa] for aa in peptide)
+
+def cyclospectrum(peptide, amino_acid_masses):
+    prefix_mass = [0]
+    for aa in peptide:
+        prefix_mass.append(prefix_mass[-1] + amino_acid_masses[aa])
+    
+    peptide_mass = prefix_mass[-1]
+    spectrum = [0]
+    for i in range(len(peptide)):
+        for j in range(i+1, len(peptide)+1):
+            spectrum.append(prefix_mass[j] - prefix_mass[i])
+            if i > 0 and j < len(peptide):
+                spectrum.append(peptide_mass - (prefix_mass[j] - prefix_mass[i]))
+    
+    return sorted(spectrum)
+
+def generate_candidate_peptides(amino_acid_masses, max_mass):
+    peptides = [""]
+    results = []
+    while peptides:
+        new_peptides = []
+        for peptide in peptides:
+            for aa in amino_acid_masses.keys():
+                new_peptide = peptide + aa
+                if mass(new_peptide, amino_acid_masses) <= max_mass:
+                    new_peptides.append(new_peptide)
+                    if mass(new_peptide, amino_acid_masses) == max_mass:
+                        results.append(new_peptide)
+        peptides = new_peptides
+    return results
+
+def brute_force_cyclopeptide_sequencing(spectrum, amino_acid_masses):
+    parent_mass = max(spectrum)
+    candidate_peptides = generate_candidate_peptides(amino_acid_masses, parent_mass)
+    
+    results = []
+    for peptide in candidate_peptides:
+        if cyclospectrum(peptide, amino_acid_masses) == sorted(spectrum):
+            results.append(peptide)
+    
+    return results
+
+amino_acid_masses = {
+    'G': 57, 'A': 71, 'S': 87, 'P': 97, 'V': 99,
+    'T': 101, 'C': 103, 'I': 113, 'L': 113, 'N': 114,
+    'D': 115, 'K': 128, 'Q': 128, 'E': 129, 'M': 131,
+    'H': 137, 'F': 147, 'R': 156, 'Y': 163, 'W': 186
+}
+
+spectrum = [0, 113, 128, 186, 241, 299, 314, 427]  
+print(brute_force_cyclopeptide_sequencing(spectrum, amino_acid_masses))
